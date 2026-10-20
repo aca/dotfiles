@@ -1,0 +1,6 @@
+vim.schedule(function()
+	-- vim.pack.add({ { src = "https://github.com/willothy/flatten.nvim" } })
+	-- require("flatten").setup()
+	require("vim._core.ui2").enable({ enable = true, msg = { targets = { default = "msg" } } })
+	require("lazy")
+end)

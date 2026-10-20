@@ -1,0 +1,26 @@
+local vim = vim
+-- vim.pack.add({ { src = "https://github.com/simifalaye/minibuffer.nvim" } })
+-- local minibuffer = require("minibuffer")
+-- vim.ui.select = require("minibuffer.builtin.ui_select")
+-- vim.ui.input = require("minibuffer.builtin.ui_input")
+--
+-- vim.pack.add({ { src = "https://github.com/dmtrKovalenko/fff" } })
+--
+-- -- vim.api.nvim_create_autocmd("PackChanged", {
+-- -- 	callback = function(ev)
+-- -- 		if ev.data.spec.name == "fff" and (ev.data.kind == "install" or ev.data.kind == "update") then
+-- -- 			require("fff.download").download_or_build_binary()
+-- -- 		end
+-- -- 	end,
+-- -- })
+-- --
+--
+-- vim.keymap.set("n", "<c-f>", function()
+-- 	require("minibuffer.integrations.fff").file_search({})
+-- end, { desc = "FFFind" })
+--
+-- -- local picker_ui = require("fff.picker_ui")
+-- -- picker_ui.open = require("minibuffer.integrations.fff")
+--
+-- -- vim.keymap.set("n", "<leader>ff", require("minibuffer.builtin.files"))
+-- -- vim.keymap.set("n", "<leader>ff", require('fff').find_files)
