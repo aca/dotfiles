@@ -1,0 +1,31 @@
+--
+-- vim.pack.add({{ src = "https://codeberg.org/vi6jm/elin.nvim" }})
+-- require("elin").setup()
+-- vim.pack.add({{ src = "https://codeberg.org/vi6jm/scry.nvim" }})
+-- require("scry").setup({enable = true}, 0)
+--
+-- require("scry").setup({mode = "view"}, 0)
+-- require("scry").setup({mode = "edit"}, 0)
+-- require("scry").setup({orgIndentBase = -2}, 0)
+-- require("scry").setup({orgIndentStep = 2}, 0)
+-- require("scry").setup({headingIcons = "xx"}, 0)
+-- local function _1_(level, text)
+--   return (level .. ": " .. text)
+-- end
+-- require("scry").setup({headingRenderer = _1_}, 0)
+-- require("scry").setup({headingEnabled = false}, 0)
+-- require("scry").setup({orgIndentEnabled = false}, 0)
+-- require("scry").setup("defaults", 0)
+-- do
+--   local _let_2_ = require("scry")
+--   local setup = _let_2_.setup
+--   local function _3_(level, text, o)
+--     return (o["heading-icons"][level] .. " " .. text)
+--   end
+--   setup({orgIndentEnabled = true, orgIndentBase = 0, orgIndentStep = 2, headingIcons = "\194\167", headingRenderer = _3_})
+--   setup("defaults", 0)
+-- end
+-- require("scry").setup("defaults", 0)
+-- require("scry").setup("defaults")
+-- return require("scry").setup("defaults", 0)
+--
