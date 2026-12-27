@@ -1,0 +1,1 @@
+-- helptags moved to a PackChanged autocmd in 00_init.lua

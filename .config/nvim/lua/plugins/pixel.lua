@@ -1,0 +1,151 @@
+-- -- Markdown/HTML preview in a tmux pane, rendered by terminal-browser's pixel.
+-- -- Lua side from pixel/examples/markdown-preview; the node bridge still lives in
+-- -- the terminal-browser checkout (needs @zenbu-labs/pixel), build it with:
+-- --   corepack pnpm --filter pixel-markdown-preview build
+-- local M = {}
+-- local options = {
+--   bridge = vim.fn.expand("~/src/github.com/zenbu-labs/terminal-browser/pixel/examples/markdown-preview/dist/bridge.js"),
+--   node = "node",
+--   debounce_ms = 60,
+--   direction = "right",
+--   size = 50,
+--   follow = true,
+--   env = {},
+-- }
+-- local session
+-- local generation = 0
+--
+-- local library_path = vim.fn.expand("~/.local/share/terminal-browser/nix-library-path")
+-- if vim.fn.filereadable(library_path) == 1 then
+--   options.env.LD_LIBRARY_PATH = table.concat(vim.fn.readfile(library_path), "")
+-- end
+--
+-- local function notify(message)
+--   vim.notify("Pixel Markdown: " .. message, vim.log.levels.ERROR)
+-- end
+--
+-- local function send(force)
+--   if not session then return end
+--   local buffer = vim.api.nvim_get_current_buf()
+--   local format = vim.bo[buffer].filetype
+--   if format ~= "markdown" and format ~= "html" then return end
+--   local cursor = vim.api.nvim_win_get_cursor(0)
+--   local tick = vim.api.nvim_buf_get_changedtick(buffer)
+--   local message = {
+--     format = format,
+--     buffer = buffer,
+--     path = vim.api.nvim_buf_get_name(buffer),
+--     line = cursor[1],
+--     column = cursor[2],
+--     follow = format == "markdown" and options.follow,
+--   }
+--   if force or buffer ~= session.buffer or tick ~= session.tick or format ~= session.format then
+--     message.text = table.concat(vim.api.nvim_buf_get_lines(buffer, 0, -1, false), "\n")
+--   end
+--   local ok = pcall(vim.fn.chansend, session.job, vim.json.encode(message) .. "\n")
+--   if ok then
+--     session.buffer = buffer
+--     session.tick = tick
+--     session.format = format
+--   end
+-- end
+--
+-- local function schedule()
+--   if not session then return end
+--   generation = generation + 1
+--   local pending = generation
+--   vim.defer_fn(function()
+--     if pending == generation then send(false) end
+--   end, options.debounce_ms)
+-- end
+--
+-- function M.stop()
+--   if not session then return end
+--   local previous = session
+--   session = nil
+--   generation = generation + 1
+--   pcall(vim.fn.chansend, previous.job, vim.json.encode({ type = "close" }) .. "\n")
+--   pcall(vim.fn.chanclose, previous.job, "stdin")
+--   vim.defer_fn(function()
+--     if vim.fn.jobwait({ previous.job }, 0)[1] == -1 then pcall(vim.fn.jobstop, previous.job) end
+--   end, 1000)
+-- end
+--
+-- function M.start()
+--   if vim.bo.filetype ~= "markdown" and vim.bo.filetype ~= "html" then notify("Open a Markdown or HTML buffer first"); return end
+--   if session then send(true); return end
+--   if not vim.env.TMUX or not vim.env.TMUX_PANE then notify("Run Neovim inside tmux"); return end
+--   if vim.fn.filereadable(options.bridge) == 0 then
+--     notify("Build the preview first: corepack pnpm --filter pixel-markdown-preview build")
+--     return
+--   end
+--   local current = { output = "", error = "", ready = false }
+--   session = current
+--   local command = { options.node, options.bridge, options.direction, tostring(options.size) }
+--   if options.css then table.insert(command, vim.fn.fnamemodify(vim.fn.expand(options.css), ":p")) end
+--   local ok, job = pcall(vim.fn.jobstart, command, {
+--     env = next(options.env) and options.env or vim.empty_dict(),
+--     on_stdout = function(_, data)
+--       current.output = current.output .. table.concat(data, "\n")
+--       while true do
+--         local at = current.output:find("\n", 1, true)
+--         if not at then break end
+--         local line = current.output:sub(1, at - 1)
+--         current.output = current.output:sub(at + 1)
+--         local ok, message = pcall(vim.json.decode, line)
+--         if ok and type(message) == "table" and session == current then
+--           if message.event == "ready" then
+--             current.ready = true
+--             current.pane = message.pane
+--           elseif message.event == "error" then
+--             current.reported = true
+--             notify(message.message)
+--           end
+--         end
+--       end
+--     end,
+--     on_stderr = function(_, data)
+--       current.error = (current.error .. table.concat(data, "\n")):sub(-4000)
+--     end,
+--     on_exit = function(_, code)
+--       if session ~= current then return end
+--       session = nil
+--       generation = generation + 1
+--       if code ~= 0 and not current.reported then notify(current.error ~= "" and current.error or "Preview exited with code " .. code) end
+--     end,
+--   })
+--   if not ok or job <= 0 then
+--     session = nil
+--     notify("Could not start " .. options.node .. (not ok and ": " .. tostring(job) or ""))
+--     return
+--   end
+--   current.job = job
+--   send(true)
+-- end
+--
+-- function M.toggle()
+--   if session then M.stop() else M.start() end
+-- end
+--
+-- function M.follow()
+--   options.follow = not options.follow
+--   send(false)
+-- end
+--
+-- local group = vim.api.nvim_create_augroup("PixelMarkdown", { clear = true })
+-- vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP", "CursorMoved", "CursorMovedI", "BufEnter", "BufFilePost", "FileType" }, {
+--   group = group,
+--   callback = schedule,
+-- })
+-- vim.api.nvim_create_autocmd("BufWipeout", {
+--   group = group,
+--   callback = function(event)
+--     if session and session.buffer == event.buf then M.stop() end
+--   end,
+-- })
+-- vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = M.stop })
+--
+-- vim.api.nvim_create_user_command("PixelMarkdownPreview", M.start, {})
+-- vim.api.nvim_create_user_command("PixelMarkdownStop", M.stop, {})
+-- vim.api.nvim_create_user_command("PixelMarkdownToggle", M.toggle, {})
+-- vim.api.nvim_create_user_command("PixelMarkdownFollow", M.follow, {})

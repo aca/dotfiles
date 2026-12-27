@@ -1,0 +1,8 @@
+{
+    "$schema": "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json",
+    "Lua.workspace.checkThirdParty": false,
+    "workspace.checkThirdParty": false,
+    "runtime.version": "LuaJIT",
+    "workspace.library": ["$VIMRUNTIME/lua"],
+    "diagnostics.globals": ["vim"]
+}
