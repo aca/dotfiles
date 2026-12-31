@@ -50,3 +50,23 @@ for key, dir in pairs(directions) do
 		move(win, dir.step)
 	end)
 end
+
+-- Tell tmux that this pane is running nvim, so its bindings can pass on
+-- C-hjkl and M-hjkl without running ps. Skip nvim inside :terminal.
+if vim.env.TMUX_PANE and not vim.env.NVIM then
+	local function mark(...)
+		return vim.system({ "tmux", "set-option", "-p", "-t", vim.env.TMUX_PANE, ... })
+	end
+	local function set()
+		mark("@is_vim", "1")
+	end
+	local group = vim.api.nvim_create_augroup("tmux_is_vim", {})
+	vim.api.nvim_create_autocmd("VimResume", { group = group, callback = set })
+	vim.api.nvim_create_autocmd({ "VimLeavePre", "VimSuspend" }, {
+		group = group,
+		callback = function()
+			mark("-u", "@is_vim"):wait(500)
+		end,
+	})
+	set() -- this file is loaded at startup, around VimEnter
+end
